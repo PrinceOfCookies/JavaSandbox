@@ -7,6 +7,7 @@
 Small JavaFX sandbox project made while learning Java.
 
 This project started as a way to learn:
+
 - Java basics
 - JavaFX UI/rendering
 - Game loops
@@ -17,6 +18,7 @@ This project started as a way to learn:
 - General engine-style architecture
 
 Right now it includes:
+
 - WASD movement
 - Camera follow system
 - Tile map rendering
@@ -44,6 +46,7 @@ Tile meanings:
 ## Running
 
 Requires:
+
 - Java 21+
 - Maven
 
@@ -73,6 +76,7 @@ JavaProject/
 AI tools were used during development of this project.
 
 This is primarily a learning project, and AI was used to:
+
 - explain Java concepts
 - help debug issues
 - explain architecture ideas
