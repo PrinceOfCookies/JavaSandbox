@@ -4,22 +4,22 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class TileSet {
-    private final Map<Character, TileTexture> textures = new HashMap<>();
+    private final Map<TileType, TileTexture> textures = new HashMap<>();
     private final Palette palette;
 
     public TileSet(Palette palette) {
         this.palette = palette;
     }
 
-    public void loadTile(char tileId, String filePath) {
+    public void loadTile(TileType tileType, String filePath) {
         TileTexture texture = new TileTexture();
         texture.loadFromFile(filePath);
 
-        textures.put(tileId, texture);
+        textures.put(tileType, texture);
     }
 
-    public void renderTile(GraphicsContext graphics, char tileId, double x, double y, double size) {
-        TileTexture texture = textures.get(tileId);
+    public void renderTile(GraphicsContext graphics, TileType tileType, double x, double y, double size) {
+        TileTexture texture = textures.get(tileType);
 
         if (texture == null) {
             graphics.setFill(GameConfig.OUTSIDE_AREA_COLOR);

@@ -3,10 +3,11 @@ import javafx.scene.canvas.GraphicsContext;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 public class TileMap {
-    private char[][] tiles = new char[0][0];
+    private TileType[][] tiles = new TileType[0][0];
     private final double tileSize;
 
     public TileMap(double tileSize) {
@@ -19,31 +20,59 @@ public class TileMap {
 
         try {
             List<String> lines = Files.readAllLines(path);
+            List<TileType[]> loadedRows = new ArrayList<>();
+            int width = 0;
 
-            int height = lines.size();
-            int width = lines.stream()
-                .map(line -> line.replaceAll("\\s+", ""))
-                .mapToInt(String::length)
-                .max()
-                .orElse(0);
+            for (String line : lines) {
+                String cleanLine = line.trim();
 
-            char[][] loadedTiles = new char[height][width];
+                if (cleanLine.isEmpty()) {
+                    continue;
+                }
 
-            for (int y = 0; y < height; y++) {
-                String compactLine = lines.get(y).replaceAll("\\s+", "");
+                TileType[] row = parseRow(cleanLine);
+                width = Math.max(width, row.length);
+                loadedRows.add(row);
+            }
+
+            TileType[][] loadedTiles = new TileType[loadedRows.size()][width];
+
+            for (int y = 0; y < loadedRows.size(); y++) {
+                TileType[] row = loadedRows.get(y);
 
                 for (int x = 0; x < width; x++) {
-                    loadedTiles[y][x] = x < compactLine.length() ? compactLine.charAt(x) : ' ';
+                    loadedTiles[y][x] = x < row.length ? row[x] : null;
                 }
             }
 
             tiles = loadedTiles;
 
-            System.out.println("Map load succeeded: " + width + "x" + height);
+            System.out.println("Map load succeeded: " + width + "x" + loadedRows.size());
         } catch (IOException error) {
-            tiles = new char[0][0];
+            tiles = new TileType[0][0];
             System.out.println("Map load failed: " + error.getMessage());
         }
+    }
+
+    private TileType[] parseRow(String line) {
+        if (line.chars().anyMatch(Character::isWhitespace)) {
+            String[] tokens = line.split("\\s+");
+            TileType[] row = new TileType[tokens.length];
+
+            for (int x = 0; x < tokens.length; x++) {
+                row[x] = TileType.fromToken(tokens[x]);
+            }
+
+            return row;
+        }
+
+        TileType[] row = new TileType[line.length()];
+
+        for (int x = 0; x < line.length(); x++) {
+            row[x] = TileType.fromId(line.charAt(x));
+        }
+
+        return row;
     }
 
     public void render(GraphicsContext graphics, TileSet tileSet, double cameraX, double cameraY) {
@@ -105,8 +134,8 @@ public class TileMap {
             return false;
         }
 
-        char tile = tiles[tileY][tileX];
+        TileType tile = tiles[tileY][tileX];
 
-        return tile == '0' || tile == '2';
+        return tile != null && tile.isWalkable();
     }
 }

@@ -39,8 +39,15 @@ Tile meanings:
 
 ```txt
 0 = grass
-1 = water
-2 = dirt
+1 = path
+2 = water
+```
+
+You can also write the same map with names and spaces when readability matters:
+
+```txt
+grass grass water path
+grass path path water
 ```
 
 ## Running

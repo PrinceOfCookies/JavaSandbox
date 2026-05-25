@@ -17,9 +17,9 @@ public final class GameConfig {
     public static final String PALETTE_PATH = "assets/palette.txt";
     public static final String PLAYER_TEXTURE_PATH = "assets/player.txt";
 
-    public static final String GRASS_TEXTURE_PATH = "assets/tiles/0.txt";
-    public static final String WATER_TEXTURE_PATH = "assets/tiles/1.txt";
-    public static final String PATH_TEXTURE_PATH = "assets/tiles/2.txt";
+    public static final String GRASS_TEXTURE_PATH = "assets/tiles/grass.txt";
+    public static final String WATER_TEXTURE_PATH = "assets/tiles/water.txt";
+    public static final String PATH_TEXTURE_PATH = "assets/tiles/path.txt";
 
     public static final double PLAYER_START_X = 84;
     public static final double PLAYER_START_Y = 84;

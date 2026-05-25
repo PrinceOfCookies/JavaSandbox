@@ -52,9 +52,9 @@ public class Main extends Application {
         palette.loadFromFile(GameConfig.PALETTE_PATH);
 
         tileSet = new TileSet(palette);
-        tileSet.loadTile('0', GameConfig.GRASS_TEXTURE_PATH);
-        tileSet.loadTile('1', GameConfig.WATER_TEXTURE_PATH);
-        tileSet.loadTile('2', GameConfig.PATH_TEXTURE_PATH);
+        tileSet.loadTile(TileType.GRASS, GameConfig.GRASS_TEXTURE_PATH);
+        tileSet.loadTile(TileType.PATH, GameConfig.PATH_TEXTURE_PATH);
+        tileSet.loadTile(TileType.WATER, GameConfig.WATER_TEXTURE_PATH);
 
         tileMap = new TileMap(GameConfig.TILE_SIZE);
         tileMap.loadFromFile(GameConfig.MAP_PATH);
