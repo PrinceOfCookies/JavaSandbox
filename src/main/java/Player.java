@@ -22,35 +22,41 @@ public class Player {
         reset();
     }
 
-    public void update(Set<KeyCode> keysDown, double deltaTime, double worldWidth, double worldHeight) {
+    public void update(Set<KeyCode> keysDown, double deltaTime, TileMap tileMap) {
         double moveAmount = speed * deltaTime;
         boolean movedThisFrame = false;
 
+        double nextX = x;
+        double nextY = y;
+
         if (keysDown.contains(KeyCode.W)) {
-            y -= moveAmount;
+            nextY -= moveAmount;
             movedThisFrame = true;
         }
 
         if (keysDown.contains(KeyCode.S)) {
-            y += moveAmount;
+            nextY += moveAmount;
             movedThisFrame = true;
         }
 
         if (keysDown.contains(KeyCode.A)) {
-            x -= moveAmount;
+            nextX -= moveAmount;
             movedThisFrame = true;
         }
 
         if (keysDown.contains(KeyCode.D)) {
-            x += moveAmount;
+            nextX += moveAmount;
             movedThisFrame = true;
         }
 
-        double maxX = Math.max(0, worldWidth - size);
-        double maxY = Math.max(0, worldHeight - size);
+        // Try X and Y separately so you can slide along water instead of getting stuck
+        if (tileMap.canPlayerMoveTo(nextX, y, size)) {
+            x = nextX;
+        }
 
-        x = MathUtil.clamp(x, 0, maxX);
-        y = MathUtil.clamp(y, 0, maxY);
+        if (tileMap.canPlayerMoveTo(x, nextY, size)) {
+            y = nextY;
+        }
 
         if (movedThisFrame) {
             if (GameConfig.DEBUG_MOVEMENT) {
@@ -94,6 +100,7 @@ public class Player {
 
     public void render(GraphicsContext graphics, double cameraX, double cameraY) {
         graphics.setFill(GameConfig.PLAYER_COLOR);
+
         graphics.fillRect(
             x - cameraX,
             y - cameraY,

@@ -62,6 +62,31 @@ public class TileMap {
         }
     }
 
+    public boolean isWalkableAt(double worldX, double worldY) {
+        int tileX = (int) (worldX / tileSize);
+        int tileY = (int) (worldY / tileSize);
+    
+        if (tileY < 0 || tileY >= tiles.length) {
+            return false;
+        }
+    
+        if (tileX < 0 || tileX >= tiles[tileY].length) {
+            return false;
+        }
+    
+        char tile = tiles[tileY][tileX];
+    
+        // 1 = water, so not walkable
+        return tile != '1';
+    }
+    
+    public boolean canPlayerMoveTo(double x, double y, double size) {
+        return isWalkableAt(x, y)
+            && isWalkableAt(x + size - 1, y)
+            && isWalkableAt(x, y + size - 1)
+            && isWalkableAt(x + size - 1, y + size - 1);
+    }
+
     public double getWorldWidth() {
         if (tiles.length == 0) {
             return 0;

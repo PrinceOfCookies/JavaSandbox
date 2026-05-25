@@ -174,7 +174,7 @@ public class Main extends Application {
         double worldWidth = tileMap == null ? 0 : tileMap.getWorldWidth();
         double worldHeight = tileMap == null ? 0 : tileMap.getWorldHeight();
 
-        player.update(keysDown, deltaTime, worldWidth, worldHeight);
+        player.update(keysDown, deltaTime, tileMap);
         updateCamera();
         updateStatusText();
     }
