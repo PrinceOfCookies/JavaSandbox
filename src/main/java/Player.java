@@ -8,6 +8,7 @@ public class Player {
     private final double startY;
     private final double size;
     private final double speed;
+    private final TileTexture texture = new TileTexture();
 
     private double x;
     private double y;
@@ -18,6 +19,8 @@ public class Player {
         this.startY = startY;
         this.size = size;
         this.speed = speed;
+
+        texture.loadFromFile(GameConfig.PLAYER_TEXTURE_PATH);
 
         reset();
     }
@@ -98,13 +101,12 @@ public class Player {
         wasMovingLastFrame = false;
     }
 
-    public void render(GraphicsContext graphics, double cameraX, double cameraY) {
-        graphics.setFill(GameConfig.PLAYER_COLOR);
-
-        graphics.fillRect(
+    public void render(GraphicsContext graphics, Palette palette, double cameraX, double cameraY) {
+        texture.render(
+            graphics,
+            palette,
             x - cameraX,
             y - cameraY,
-            size,
             size
         );
     }

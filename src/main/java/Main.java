@@ -26,6 +26,8 @@ public class Main extends Application {
     private GraphicsContext graphics;
     private Label statusLabel;
 
+    private Palette palette;
+    private TileSet tileSet;
     private TileMap tileMap;
 
     private final Player player = new Player(
@@ -45,6 +47,14 @@ public class Main extends Application {
         root.setFocusTraversable(true);
 
         Scene scene = new Scene(root, GameConfig.SCENE_WIDTH, GameConfig.SCENE_HEIGHT);
+
+        palette = new Palette();
+        palette.loadFromFile(GameConfig.PALETTE_PATH);
+
+        tileSet = new TileSet(palette);
+        tileSet.loadTile('0', GameConfig.GRASS_TEXTURE_PATH);
+        tileSet.loadTile('1', GameConfig.WATER_TEXTURE_PATH);
+        tileSet.loadTile('2', GameConfig.PATH_TEXTURE_PATH);
 
         tileMap = new TileMap(GameConfig.TILE_SIZE);
         tileMap.loadFromFile(GameConfig.MAP_PATH);
@@ -171,9 +181,6 @@ public class Main extends Application {
     }
 
     private void update(double deltaTime) {
-        double worldWidth = tileMap == null ? 0 : tileMap.getWorldWidth();
-        double worldHeight = tileMap == null ? 0 : tileMap.getWorldHeight();
-
         player.update(keysDown, deltaTime, tileMap);
         updateCamera();
         updateStatusText();
@@ -190,11 +197,14 @@ public class Main extends Application {
 
         drawOutsideArea();
 
-        if (tileMap != null) {
-            tileMap.render(graphics, cameraX, cameraY);
+        if (tileMap != null && tileSet != null) {
+            tileMap.render(graphics, tileSet, cameraX, cameraY);
         }
 
-        player.render(graphics, cameraX, cameraY);
+        if (palette != null) {
+            player.render(graphics, palette, cameraX, cameraY);
+        }
+
         drawDebugOverlay();
     }
 
@@ -232,6 +242,7 @@ public class Main extends Application {
             20,
             30
         );
+
         graphics.fillText(
             "Camera: "
             + Math.round(cameraX)
@@ -240,6 +251,7 @@ public class Main extends Application {
             20,
             48
         );
+
         graphics.fillText(
             "Map: "
             + Math.round(tileMap == null ? 0 : tileMap.getWorldWidth())
