@@ -67,15 +67,24 @@ mvn javafx:run
 
 ```txt
 JavaProject/
+├─ assets/
+│  ├─ palette.txt
+│  ├─ player.txt
+│  └─ tiles/
 ├─ maps/
-│  └─ test.txt
-├─ pom.xml
-└─ src/main/java/
-   ├─ Main.java
-   ├─ Player.java
-   ├─ TileMap.java
-   ├─ MathUtil.java
-   └─ GameConfig.java
+├─ src/main/java/
+│  ├─ GameConfig.java
+│  ├─ Main.java
+│  ├─ MathUtil.java
+│  ├─ Palette.java
+│  ├─ Player.java
+│  ├─ TileMap.java
+│  ├─ TileSet.java
+│  ├─ TileTexture.java
+│  └─ TileType.java
+├─ .gitignore
+├─ README.md
+└─ pom.xml
 ```
 
 ## AI Usage Disclaimer
