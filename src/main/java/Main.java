@@ -10,6 +10,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 import java.util.HashSet;
@@ -25,11 +26,23 @@ public class Main extends Application {
     private GraphicsContext graphics;
     private Label statusLabel;
 
-    // Position relative to the canvas size, on a 200x200 canvas, 84x84 would visually center a 32px player
+    // Position relative to the world, not the screen
     private double playerX = 84;
     private double playerY = 84;
+
     private final double playerSize = 32; // Player size in px
     private final double playerSpeed = 220; // Pixels moved per second
+
+    // Playable area size, anything outside this is just void/background
+    private final double worldWidth = 2000;
+    private final double worldHeight = 2000;
+
+    // Size of each grid square, just so movement is actually visible
+    private final double gridSize = 64;
+
+    // Camera position in world space
+    private double cameraX = 0;
+    private double cameraY = 0;
 
     @Override
     public void start(Stage stage) {
@@ -52,6 +65,7 @@ public class Main extends Application {
     private BorderPane createLayout() {
         BorderPane root = new BorderPane();
 
+        // Main render area
         canvas = new Canvas(650, 500);
         graphics = canvas.getGraphicsContext2D();
 
@@ -67,29 +81,42 @@ public class Main extends Application {
 
     private VBox createSidePanel() {
         VBox panel = new VBox(10);
+
+        // Padding inside the panel
         panel.setPadding(new Insets(10));
 
         Button resetButton = new Button("Reset Player");
+
         resetButton.setOnAction(event -> {
             System.out.println("Reset clicked");
+
             resetPlayer();
+
+            // Buttons steal focus from movement input
             rootFocusHack(resetButton);
         });
 
         Button centerButton = new Button("Center Player");
+
         centerButton.setOnAction(event -> {
             System.out.println("Center clicked");
+
             centerPlayer();
+
             rootFocusHack(centerButton);
         });
 
-        panel.getChildren().addAll(resetButton, centerButton);
+        panel.getChildren().addAll(
+            resetButton,
+            centerButton
+        );
 
         return panel;
     }
 
     private HBox createBottomPanel() {
         HBox panel = new HBox(10);
+
         panel.setPadding(new Insets(10));
 
         statusLabel = new Label("Position: 0, 0");
@@ -102,11 +129,13 @@ public class Main extends Application {
     private void setupInput(Scene scene) {
         scene.setOnKeyPressed(event -> {
             keysDown.add(event.getCode());
+
             System.out.println("Key down: " + event.getCode());
         });
 
         scene.setOnKeyReleased(event -> {
             keysDown.remove(event.getCode());
+
             System.out.println("Key up: " + event.getCode());
         });
     }
@@ -117,13 +146,15 @@ public class Main extends Application {
 
             @Override
             public void handle(long now) {
+                // First frame setup
                 if (lastTime == 0) {
                     lastTime = now;
                     return;
                 }
 
-                // Converts JavaFX nano time to seconds, because speed is pixels per second
+                // Converts nanoseconds into seconds
                 double deltaTime = (now - lastTime) / 1_000_000_000.0;
+
                 lastTime = now;
 
                 update(deltaTime);
@@ -136,6 +167,7 @@ public class Main extends Application {
 
     private void update(double deltaTime) {
         updatePlayer(deltaTime);
+        updateCamera();
         updateStatusText();
     }
 
@@ -157,34 +189,134 @@ public class Main extends Application {
         if (keysDown.contains(KeyCode.D)) {
             playerX += moveAmount;
         }
+
+        // Stop the player from leaving the playable area
+        playerX = clamp(playerX, 0, worldWidth - playerSize);
+        playerY = clamp(playerY, 0, worldHeight - playerSize);
+    }
+
+    private void updateCamera() {
+        // Keeps the player centered on screen
+        cameraX = playerX - (canvas.getWidth() / 2) + (playerSize / 2);
+        cameraY = playerY - (canvas.getHeight() / 2) + (playerSize / 2);
     }
 
     private void render() {
         clearCanvas();
+
+        drawOutsideArea();
+        drawPlayableArea();
+        drawGrid();
         drawPlayer();
     }
 
     private void clearCanvas() {
-        graphics.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        graphics.clearRect(
+            0,
+            0,
+            canvas.getWidth(),
+            canvas.getHeight()
+        );
+    }
+
+    private void drawOutsideArea() {
+        // Outside area, just pure black
+        graphics.setFill(Color.BLACK);
+
+        graphics.fillRect(
+            0,
+            0,
+            canvas.getWidth(),
+            canvas.getHeight()
+        );
+    }
+
+    private void drawPlayableArea() {
+        // Playable area, still black but slightly lighter so edges can exist
+        graphics.setFill(Color.rgb(8, 8, 8));
+
+        graphics.fillRect(
+            -cameraX,
+            -cameraY,
+            worldWidth,
+            worldHeight
+        );
+    }
+
+    private void drawGrid() {
+        // Grid lines in world space, offset by camera
+        graphics.setStroke(Color.rgb(35, 35, 35));
+        graphics.setLineWidth(1);
+
+        double startX = Math.floor(cameraX / gridSize) * gridSize;
+        double endX = cameraX + canvas.getWidth();
+
+        for (double x = startX; x <= endX; x += gridSize) {
+            double screenX = x - cameraX;
+
+            graphics.strokeLine(
+                screenX,
+                -cameraY,
+                screenX,
+                worldHeight - cameraY
+            );
+        }
+
+        double startY = Math.floor(cameraY / gridSize) * gridSize;
+        double endY = cameraY + canvas.getHeight();
+
+        for (double y = startY; y <= endY; y += gridSize) {
+            double screenY = y - cameraY;
+
+            graphics.strokeLine(
+                -cameraX,
+                screenY,
+                worldWidth - cameraX,
+                screenY
+            );
+        }
     }
 
     private void drawPlayer() {
-        graphics.fillRect(playerX, playerY, playerSize, playerSize);
+        // Player color
+        graphics.setFill(Color.GRAY);
+
+        // Draw relative to camera position
+        graphics.fillRect(
+            playerX - cameraX,
+            playerY - cameraY,
+            playerSize,
+            playerSize
+        );
     }
 
     private void updateStatusText() {
-        statusLabel.setText("Position: " + Math.round(playerX) + ", " + Math.round(playerY));
+        statusLabel.setText(
+            "Position: "
+            + Math.round(playerX)
+            + ", "
+            + Math.round(playerY)
+            + " | Camera: "
+            + Math.round(cameraX)
+            + ", "
+            + Math.round(cameraY)
+        );
     }
 
     private void resetPlayer() {
-        playerX = 100;
-        playerY = 100;
+        playerX = 84;
+        playerY = 84;
     }
 
     private void centerPlayer() {
-        playerX = (canvas.getWidth() / 2) - (playerSize / 2);
-        playerY = (canvas.getHeight() / 2) - (playerSize / 2);
+        playerX = (worldWidth / 2) - (playerSize / 2);
+        playerY = (worldHeight / 2) - (playerSize / 2);
     }
+
+    private double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(value, max));
+    }
+
     private void rootFocusHack(Button button) {
         button.getScene().getRoot().requestFocus();
     }
