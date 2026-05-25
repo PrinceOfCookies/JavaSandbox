@@ -1,15 +1,10 @@
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
-import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 import java.util.HashSet;
@@ -20,11 +15,9 @@ public class Main extends Application {
     // Stays in namespace, can't be reassigned
     private final Set<KeyCode> keysDown = new HashSet<>();
 
-    // Woo have to type, kinda why i stayed away from TypeScript but honestly, would be good to learn :shrug:
-    private BorderPane root;
+    private StackPane root;
     private Canvas canvas;
     private GraphicsContext graphics;
-    private Label statusLabel;
 
     private Palette palette;
     private TileSet tileSet;
@@ -48,6 +41,9 @@ public class Main extends Application {
 
         Scene scene = new Scene(root, GameConfig.SCENE_WIDTH, GameConfig.SCENE_HEIGHT);
 
+        canvas.widthProperty().bind(scene.widthProperty());
+        canvas.heightProperty().bind(scene.heightProperty());
+
         palette = new Palette();
         palette.loadFromFile(GameConfig.PALETTE_PATH);
 
@@ -63,6 +59,7 @@ public class Main extends Application {
 
         stage.setTitle("Systems Sandbox");
         stage.setScene(scene);
+        stage.setMaximized(true);
         stage.show();
 
         root.requestFocus();
@@ -72,73 +69,14 @@ public class Main extends Application {
         System.out.println("App started");
     }
 
-    private BorderPane createLayout() {
-        BorderPane layout = new BorderPane();
+    private StackPane createLayout() {
+        StackPane layout = new StackPane();
 
-        // Main render area
         canvas = new Canvas(GameConfig.CANVAS_WIDTH, GameConfig.CANVAS_HEIGHT);
         graphics = canvas.getGraphicsContext2D();
 
-        VBox sidePanel = createSidePanel();
-        HBox bottomPanel = createBottomPanel();
-
-        layout.setCenter(canvas);
-        layout.setLeft(sidePanel);
-        layout.setBottom(bottomPanel);
-
+        layout.getChildren().add(canvas);
         return layout;
-    }
-
-    private VBox createSidePanel() {
-        VBox panel = new VBox(10);
-
-        // Padding inside the panel
-        panel.setPadding(new Insets(10));
-
-        Button resetButton = new Button("Reset Player");
-
-        resetButton.setOnAction(event -> {
-            System.out.println("Reset clicked");
-
-            player.reset();
-
-            // Buttons steal focus from movement input
-            returnFocusToRoot();
-        });
-
-        Button centerButton = new Button("Center Player");
-
-        centerButton.setOnAction(event -> {
-            System.out.println("Center clicked");
-
-            player.center(tileMap.getWorldWidth(), tileMap.getWorldHeight());
-
-            returnFocusToRoot();
-        });
-
-        panel.getChildren().addAll(
-            resetButton,
-            centerButton
-        );
-
-        return panel;
-    }
-
-    private HBox createBottomPanel() {
-        HBox panel = new HBox(10);
-
-        panel.setPadding(new Insets(10));
-
-        statusLabel = new Label(
-            "Player: "
-            + Math.round(player.getX())
-            + ", "
-            + Math.round(player.getY())
-        );
-
-        panel.getChildren().add(statusLabel);
-
-        return panel;
     }
 
     private void setupInput(Scene scene) {
@@ -183,7 +121,6 @@ public class Main extends Application {
     private void update(double deltaTime) {
         player.update(keysDown, deltaTime, tileMap);
         updateCamera();
-        updateStatusText();
     }
 
     private void updateCamera() {
@@ -260,29 +197,6 @@ public class Main extends Application {
             20,
             66
         );
-    }
-
-    private void updateStatusText() {
-        statusLabel.setText(
-            "Player: "
-            + Math.round(player.getX())
-            + ", "
-            + Math.round(player.getY())
-            + " | Camera: "
-            + Math.round(cameraX)
-            + ", "
-            + Math.round(cameraY)
-            + " | Map: "
-            + Math.round(tileMap == null ? 0 : tileMap.getWorldWidth())
-            + " x "
-            + Math.round(tileMap == null ? 0 : tileMap.getWorldHeight())
-        );
-    }
-
-    private void returnFocusToRoot() {
-        if (root != null) {
-            root.requestFocus();
-        }
     }
 
     public static void main(String[] args) {
