@@ -11,12 +11,19 @@ public final class GameConfig {
     public static final double CANVAS_WIDTH = 650;
     public static final double CANVAS_HEIGHT = 500;
 
-    public static final double WORLD_WIDTH = 2000;
-    public static final double WORLD_HEIGHT = 2000;
-    public static final double GRID_SIZE = 64;
+    public static final double TILE_SIZE = 64;
+
+    public static final String MAP_PATH = "maps/test.txt";
+
+    public static final double PLAYER_START_X = 84;
+    public static final double PLAYER_START_Y = 84;
+    public static final double PLAYER_SIZE = 32;
+    public static final double PLAYER_SPEED = 220;
+
+    public static final boolean DEBUG_MOVEMENT = false;
 
     public static final Color OUTSIDE_AREA_COLOR = Color.BLACK;
-    public static final Color PLAYABLE_AREA_COLOR = Color.rgb(8, 8, 8);
-    public static final Color GRID_COLOR = Color.rgb(35, 35, 35);
+    public static final Color HUD_BG_COLOR = Color.rgb(0, 0, 0, 0.55);
+    public static final Color HUD_TEXT_COLOR = Color.WHITE;
     public static final Color PLAYER_COLOR = Color.GRAY;
 }

@@ -1,3 +1,4 @@
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 
 import java.util.Set;
@@ -10,6 +11,7 @@ public class Player {
 
     private double x;
     private double y;
+    private boolean wasMovingLastFrame;
 
     public Player(double startX, double startY, double size, double speed) {
         this.startX = startX;
@@ -20,37 +22,84 @@ public class Player {
         reset();
     }
 
-    public void update(double deltaTime, Set<KeyCode> keysDown, double worldWidth, double worldHeight) {
+    public void update(Set<KeyCode> keysDown, double deltaTime, double worldWidth, double worldHeight) {
         double moveAmount = speed * deltaTime;
-    
+        boolean movedThisFrame = false;
+
         if (keysDown.contains(KeyCode.W)) {
             y -= moveAmount;
+            movedThisFrame = true;
         }
-    
+
         if (keysDown.contains(KeyCode.S)) {
             y += moveAmount;
+            movedThisFrame = true;
         }
-    
+
         if (keysDown.contains(KeyCode.A)) {
             x -= moveAmount;
+            movedThisFrame = true;
         }
-    
+
         if (keysDown.contains(KeyCode.D)) {
             x += moveAmount;
+            movedThisFrame = true;
         }
-    
-        x = MathUtil.clamp(x, 0, worldWidth - size);
-        y = MathUtil.clamp(y, 0, worldHeight - size);
+
+        double maxX = Math.max(0, worldWidth - size);
+        double maxY = Math.max(0, worldHeight - size);
+
+        x = MathUtil.clamp(x, 0, maxX);
+        y = MathUtil.clamp(y, 0, maxY);
+
+        if (movedThisFrame) {
+            if (GameConfig.DEBUG_MOVEMENT) {
+                System.out.println(
+                    "Player moving: dt="
+                    + deltaTime
+                    + " pos="
+                    + Math.round(x)
+                    + ","
+                    + Math.round(y)
+                    + " keys="
+                    + keysDown
+                );
+            } else if (!wasMovingLastFrame) {
+                System.out.println(
+                    "Player moving: "
+                    + Math.round(x)
+                    + ","
+                    + Math.round(y)
+                );
+            }
+        }
+
+        wasMovingLastFrame = movedThisFrame;
     }
 
     public void reset() {
         x = startX;
         y = startY;
+        wasMovingLastFrame = false;
     }
 
     public void center(double worldWidth, double worldHeight) {
-        x = (worldWidth / 2) - (size / 2);
-        y = (worldHeight / 2) - (size / 2);
+        double maxX = Math.max(0, worldWidth - size);
+        double maxY = Math.max(0, worldHeight - size);
+
+        x = MathUtil.clamp((worldWidth / 2) - (size / 2), 0, maxX);
+        y = MathUtil.clamp((worldHeight / 2) - (size / 2), 0, maxY);
+        wasMovingLastFrame = false;
+    }
+
+    public void render(GraphicsContext graphics, double cameraX, double cameraY) {
+        graphics.setFill(GameConfig.PLAYER_COLOR);
+        graphics.fillRect(
+            x - cameraX,
+            y - cameraY,
+            size,
+            size
+        );
     }
 
     public double getX() {

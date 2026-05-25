@@ -21,14 +21,19 @@ public class Main extends Application {
     private final Set<KeyCode> keysDown = new HashSet<>();
 
     // Woo have to type, kinda why i stayed away from TypeScript but honestly, would be good to learn :shrug:
+    private BorderPane root;
     private Canvas canvas;
     private GraphicsContext graphics;
     private Label statusLabel;
 
     private TileMap tileMap;
-    private final double tileSize = 64;
 
-    private final Player player = new Player(84, 84, 32, 220);
+    private final Player player = new Player(
+        GameConfig.PLAYER_START_X,
+        GameConfig.PLAYER_START_Y,
+        GameConfig.PLAYER_SIZE,
+        GameConfig.PLAYER_SPEED
+    );
 
     // Camera position in world space
     private double cameraX = 0;
@@ -36,15 +41,15 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
-        BorderPane root = createLayout();
+        root = createLayout();
+        root.setFocusTraversable(true);
 
         Scene scene = new Scene(root, GameConfig.SCENE_WIDTH, GameConfig.SCENE_HEIGHT);
 
-        tileMap = new TileMap(tileSize);
-        tileMap.loadFromFile("maps/test.txt");
+        tileMap = new TileMap(GameConfig.TILE_SIZE);
+        tileMap.loadFromFile(GameConfig.MAP_PATH);
 
         setupInput(scene);
-        startGameLoop();
 
         stage.setTitle("Systems Sandbox");
         stage.setScene(scene);
@@ -52,11 +57,13 @@ public class Main extends Application {
 
         root.requestFocus();
 
+        startGameLoop();
+
         System.out.println("App started");
     }
 
     private BorderPane createLayout() {
-        BorderPane root = new BorderPane();
+        BorderPane layout = new BorderPane();
 
         // Main render area
         canvas = new Canvas(GameConfig.CANVAS_WIDTH, GameConfig.CANVAS_HEIGHT);
@@ -65,11 +72,11 @@ public class Main extends Application {
         VBox sidePanel = createSidePanel();
         HBox bottomPanel = createBottomPanel();
 
-        root.setCenter(canvas);
-        root.setLeft(sidePanel);
-        root.setBottom(bottomPanel);
+        layout.setCenter(canvas);
+        layout.setLeft(sidePanel);
+        layout.setBottom(bottomPanel);
 
-        return root;
+        return layout;
     }
 
     private VBox createSidePanel() {
@@ -86,7 +93,7 @@ public class Main extends Application {
             player.reset();
 
             // Buttons steal focus from movement input
-            rootFocusHack(resetButton);
+            returnFocusToRoot();
         });
 
         Button centerButton = new Button("Center Player");
@@ -94,9 +101,9 @@ public class Main extends Application {
         centerButton.setOnAction(event -> {
             System.out.println("Center clicked");
 
-            player.center(GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT);
+            player.center(tileMap.getWorldWidth(), tileMap.getWorldHeight());
 
-            rootFocusHack(centerButton);
+            returnFocusToRoot();
         });
 
         panel.getChildren().addAll(
@@ -112,7 +119,12 @@ public class Main extends Application {
 
         panel.setPadding(new Insets(10));
 
-        statusLabel = new Label("Position: 0, 0");
+        statusLabel = new Label(
+            "Player: "
+            + Math.round(player.getX())
+            + ", "
+            + Math.round(player.getY())
+        );
 
         panel.getChildren().add(statusLabel);
 
@@ -159,24 +171,31 @@ public class Main extends Application {
     }
 
     private void update(double deltaTime) {
-        player.update(deltaTime, keysDown, tileMap.getWorldWidth(), tileMap.getWorldHeight());
+        double worldWidth = tileMap == null ? 0 : tileMap.getWorldWidth();
+        double worldHeight = tileMap == null ? 0 : tileMap.getWorldHeight();
+
+        player.update(keysDown, deltaTime, worldWidth, worldHeight);
         updateCamera();
         updateStatusText();
     }
 
     private void updateCamera() {
         // Keeps the player centered on screen
-        cameraX = player.getX() - (canvas.getWidth() / 2) + (player.getSize() / 2);
-        cameraY = player.getY() - (canvas.getHeight() / 2) + (player.getSize() / 2);
+        cameraX = player.getX() + (player.getSize() / 2) - (canvas.getWidth() / 2);
+        cameraY = player.getY() + (player.getSize() / 2) - (canvas.getHeight() / 2);
     }
 
     private void render() {
         clearCanvas();
 
         drawOutsideArea();
-        drawPlayableArea();
-        drawGrid();
-        drawPlayer();
+
+        if (tileMap != null) {
+            tileMap.render(graphics, cameraX, cameraY);
+        }
+
+        player.render(graphics, cameraX, cameraY);
+        drawDebugOverlay();
     }
 
     private void clearCanvas() {
@@ -200,60 +219,40 @@ public class Main extends Application {
         );
     }
 
-    private void drawPlayableArea() {
-        tileMap.render(graphics, cameraX, cameraY);
-    }
+    private void drawDebugOverlay() {
+        graphics.setFill(GameConfig.HUD_BG_COLOR);
+        graphics.fillRect(10, 10, 330, 74);
 
-    private void drawGrid() {
-        // Grid lines in world space, offset by camera
-        graphics.setStroke(GameConfig.GRID_COLOR);
-        graphics.setLineWidth(1);
-
-        double startX = Math.floor(cameraX / GameConfig.GRID_SIZE) * GameConfig.GRID_SIZE;
-        double endX = cameraX + canvas.getWidth();
-
-        for (double x = startX; x <= endX; x += GameConfig.GRID_SIZE) {
-            double screenX = x - cameraX;
-
-            graphics.strokeLine(
-                screenX,
-                -cameraY,
-                screenX,
-                GameConfig.WORLD_HEIGHT - cameraY
-            );
-        }
-
-        double startY = Math.floor(cameraY / GameConfig.GRID_SIZE) * GameConfig.GRID_SIZE;
-        double endY = cameraY + canvas.getHeight();
-
-        for (double y = startY; y <= endY; y += GameConfig.GRID_SIZE) {
-            double screenY = y - cameraY;
-
-            graphics.strokeLine(
-                -cameraX,
-                screenY,
-                GameConfig.WORLD_WIDTH - cameraX,
-                screenY
-            );
-        }
-    }
-
-    private void drawPlayer() {
-        // Player color
-        graphics.setFill(GameConfig.PLAYER_COLOR);
-
-        // Draw relative to camera position
-        graphics.fillRect(
-            player.getX() - cameraX,
-            player.getY() - cameraY,
-            player.getSize(),
-            player.getSize()
+        graphics.setFill(GameConfig.HUD_TEXT_COLOR);
+        graphics.fillText(
+            "Player: "
+            + Math.round(player.getX())
+            + ", "
+            + Math.round(player.getY()),
+            20,
+            30
+        );
+        graphics.fillText(
+            "Camera: "
+            + Math.round(cameraX)
+            + ", "
+            + Math.round(cameraY),
+            20,
+            48
+        );
+        graphics.fillText(
+            "Map: "
+            + Math.round(tileMap == null ? 0 : tileMap.getWorldWidth())
+            + " x "
+            + Math.round(tileMap == null ? 0 : tileMap.getWorldHeight()),
+            20,
+            66
         );
     }
 
     private void updateStatusText() {
         statusLabel.setText(
-            "Position: "
+            "Player: "
             + Math.round(player.getX())
             + ", "
             + Math.round(player.getY())
@@ -261,11 +260,17 @@ public class Main extends Application {
             + Math.round(cameraX)
             + ", "
             + Math.round(cameraY)
+            + " | Map: "
+            + Math.round(tileMap == null ? 0 : tileMap.getWorldWidth())
+            + " x "
+            + Math.round(tileMap == null ? 0 : tileMap.getWorldHeight())
         );
     }
 
-    private void rootFocusHack(Button button) {
-        button.getScene().getRoot().requestFocus();
+    private void returnFocusToRoot() {
+        if (root != null) {
+            root.requestFocus();
+        }
     }
 
     public static void main(String[] args) {

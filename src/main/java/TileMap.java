@@ -16,11 +16,17 @@ public class TileMap {
     }
 
     public void loadFromFile(String filePath) {
+        Path path = Path.of(filePath);
+        System.out.println("Map load started: " + path.toAbsolutePath());
+
         try {
-            List<String> lines = Files.readAllLines(Path.of(filePath));
+            List<String> lines = Files.readAllLines(path);
 
             int height = lines.size();
-            int width = height > 0 ? lines.get(0).length() : 0;
+            int width = lines.stream()
+                .mapToInt(String::length)
+                .max()
+                .orElse(0);
 
             char[][] loadedTiles = new char[height][width];
 
@@ -28,15 +34,16 @@ public class TileMap {
                 String line = lines.get(y);
 
                 for (int x = 0; x < width; x++) {
-                    loadedTiles[y][x] = line.charAt(x);
+                    loadedTiles[y][x] = x < line.length() ? line.charAt(x) : ' ';
                 }
             }
 
             tiles = loadedTiles;
 
-            System.out.println("Loaded map: " + width + "x" + height);
+            System.out.println("Map load succeeded: " + width + "x" + height);
         } catch (IOException error) {
-            System.out.println("Failed to load map: " + error.getMessage());
+            tiles = new char[0][0];
+            System.out.println("Map load failed: " + error.getMessage());
         }
     }
 
