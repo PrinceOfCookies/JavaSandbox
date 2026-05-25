@@ -20,26 +20,25 @@ public class Player {
         reset();
     }
 
-    public void update(Set<KeyCode> keysDown, double deltaTime, double worldWidth, double worldHeight) {
+    public void update(double deltaTime, Set<KeyCode> keysDown, double worldWidth, double worldHeight) {
         double moveAmount = speed * deltaTime;
-
+    
         if (keysDown.contains(KeyCode.W)) {
             y -= moveAmount;
         }
-
+    
         if (keysDown.contains(KeyCode.S)) {
             y += moveAmount;
         }
-
+    
         if (keysDown.contains(KeyCode.A)) {
             x -= moveAmount;
         }
-
+    
         if (keysDown.contains(KeyCode.D)) {
             x += moveAmount;
         }
-
-        // Stop the player from leaving the playable area
+    
         x = MathUtil.clamp(x, 0, worldWidth - size);
         y = MathUtil.clamp(y, 0, worldHeight - size);
     }

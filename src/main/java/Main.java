@@ -25,6 +25,9 @@ public class Main extends Application {
     private GraphicsContext graphics;
     private Label statusLabel;
 
+    private TileMap tileMap;
+    private final double tileSize = 64;
+
     private final Player player = new Player(84, 84, 32, 220);
 
     // Camera position in world space
@@ -36,6 +39,9 @@ public class Main extends Application {
         BorderPane root = createLayout();
 
         Scene scene = new Scene(root, GameConfig.SCENE_WIDTH, GameConfig.SCENE_HEIGHT);
+
+        tileMap = new TileMap(tileSize);
+        tileMap.loadFromFile("maps/test.txt");
 
         setupInput(scene);
         startGameLoop();
@@ -153,7 +159,7 @@ public class Main extends Application {
     }
 
     private void update(double deltaTime) {
-        player.update(keysDown, deltaTime, GameConfig.WORLD_WIDTH, GameConfig.WORLD_HEIGHT);
+        player.update(deltaTime, keysDown, tileMap.getWorldWidth(), tileMap.getWorldHeight());
         updateCamera();
         updateStatusText();
     }
@@ -195,15 +201,7 @@ public class Main extends Application {
     }
 
     private void drawPlayableArea() {
-        // Playable area, still black but slightly lighter so edges can exist
-        graphics.setFill(GameConfig.PLAYABLE_AREA_COLOR);
-
-        graphics.fillRect(
-            -cameraX,
-            -cameraY,
-            GameConfig.WORLD_WIDTH,
-            GameConfig.WORLD_HEIGHT
-        );
+        tileMap.render(graphics, cameraX, cameraY);
     }
 
     private void drawGrid() {
